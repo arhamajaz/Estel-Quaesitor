@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TruthLens</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <h1>TruthLens</h1>
+        <p>One-click article credibility scan</p>
+      </header>
+
+      <section class="settings">
+        <label for="apiBaseUrl">Backend API Base URL</label>
+        <div class="settings-row">
+          <input
+            id="apiBaseUrl"
+            type="text"
+            placeholder="https://your-backend-domain.com/api/v1"
+          />
+          <button id="saveApiBtn" class="btn btn-secondary" type="button">
+            Save
+          </button>
+        </div>
+      </section>
+
+      <section class="gauge-wrap">
+        <div class="gauge" aria-live="polite">
+          <svg viewBox="0 0 120 120" class="gauge-svg">
+            <circle class="gauge-track" cx="60" cy="60" r="50"></circle>
+            <circle
+              id="gaugeProgress"
+              class="gauge-progress"
+              cx="60"
+              cy="60"
+              r="50"
+            ></circle>
+          </svg>
+          <div class="gauge-center">
+            <span id="scoreValue">--</span>
+            <span class="sub">Trust</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="result">
+        <p id="verdictText" class="verdict muted">Run analysis to get verdict.</p>
+        <p id="pageUrlText" class="url muted"></p>
+      </section>
+
+      <section class="actions">
+        <button id="analyzeBtn" class="btn btn-primary" type="button">
+          Analyze Current Page
+        </button>
+      </section>
+
+      <section id="errorBox" class="error hidden" role="alert"></section>
+      <section id="statusBox" class="status hidden"></section>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

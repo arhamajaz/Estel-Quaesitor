@@ -11,6 +11,7 @@ import { prisma } from "./config/prisma.client";
 import { env } from "./config/env";
 import { AnalyzeController } from "./controllers/analyze.controller";
 import { AuthController } from "./controllers/auth.controller";
+import { LearningController } from "./controllers/learning.controller";
 import { buildAuthMiddleware } from "./middleware/auth.middleware";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.middleware";
 import { requestIdMiddleware } from "./middleware/request-id.middleware";
@@ -18,10 +19,12 @@ import { PrismaAnalysisRepository } from "./repositories/analysis.repository";
 import { buildAnalyzeRouter } from "./routes/analyze.routes";
 import { buildAuthRouter } from "./routes/auth.routes";
 import { healthRouter } from "./routes/health.routes";
+import { buildLearningRouter } from "./routes/learning.routes";
 import { DefaultAnalyzeService } from "./services/analyze.service";
 import { DefaultAuthService } from "./services/auth.service";
 import { OsintDomainAnalysisService } from "./services/domain-analysis.service";
 import { DefaultFactCheckService } from "./services/fact-check.service";
+import { LlmLearningService } from "./services/learning.service";
 import { WeightedScoringService } from "./services/scoring.service";
 import { logger } from "./utils/logger";
 
@@ -105,6 +108,7 @@ export function createApp() {
     env.SAFE_BROWSING_API_URL,
     env.SAFE_BROWSING_TIMEOUT_MS
   );
+  const llmHttpClient = createHttpClient(env.LLM_API_BASE_URL, env.LLM_TIMEOUT_MS);
 
   const aiClient = new HttpAiClient(aiHttpClient);
   const factCheckClient = new GoogleFactCheckClient(factCheckHttpClient);
@@ -116,6 +120,7 @@ export function createApp() {
   const factCheckService = new DefaultFactCheckService(factCheckClient);
   const domainAnalysisService = new OsintDomainAnalysisService(domainAnalysisClient);
   const scoringService = new WeightedScoringService();
+  const learningService = new LlmLearningService(llmHttpClient);
   const analysisRepository = new PrismaAnalysisRepository(prisma);
   const authService = new DefaultAuthService(prisma);
   const authMiddleware = buildAuthMiddleware(authService);
@@ -129,6 +134,7 @@ export function createApp() {
   );
   const analyzeController = new AnalyzeController(analyzeService);
   const authController = new AuthController(authService);
+  const learningController = new LearningController(learningService);
 
   // Keep API available even when DB is temporarily unavailable.
   prisma.$connect().catch((error) => {
@@ -138,6 +144,7 @@ export function createApp() {
   app.use("/health", healthRouter);
   app.use("/api/v1", buildAnalyzeRouter(analyzeController, authMiddleware));
   app.use("/api/v1/auth", buildAuthRouter(authController, authMiddleware.requireAuth));
+  app.use("/api/v1/learn", buildLearningRouter(learningController, authMiddleware.optionalAuth));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
