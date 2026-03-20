@@ -1,0 +1,99 @@
+databases:
+  - name: truthlens-postgres
+    databaseName: truthlens
+    user: truthlens
+    plan: free
+
+services:
+  - type: web
+    name: truthlens-ai-service
+    runtime: docker
+    rootDir: truthlens-ai-service
+    dockerfilePath: ./Dockerfile.ai
+    plan: starter
+    autoDeploy: true
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8001
+      - key: CORS_ORIGINS
+        value: https://your-vercel-app.vercel.app,https://your-backend.onrender.com
+      - key: ZERO_SHOT_MODEL_NAME
+        value: valhalla/distilbart-mnli-12-1
+      - key: SENTIMENT_MODEL_NAME
+        value: distilbert-base-uncased-finetuned-sst-2-english
+      - key: MODEL_MAX_TOKENS
+        value: 512
+      - key: MAX_CHUNKS
+        value: 6
+      - key: XAI_MAX_SENTENCES
+        value: 24
+      - key: XAI_MIN_WORDS
+        value: 6
+      - key: XAI_TOP_SENTENCES
+        value: 3
+
+  - type: web
+    name: truthlens-backend
+    runtime: node
+    rootDir: truthlens-backend
+    plan: starter
+    autoDeploy: true
+    healthCheckPath: /health
+    buildCommand: npm ci && npx prisma generate && npm run build
+    preDeployCommand: npx prisma migrate deploy
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: TRUST_PROXY
+        value: true
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://your-vercel-app.vercel.app
+      - key: DATABASE_URL
+        fromDatabase:
+          name: truthlens-postgres
+          property: connectionString
+      - key: LOG_LEVEL
+        value: info
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: BCRYPT_SALT_ROUNDS
+        value: 12
+      - key: AI_SERVICE_BASE_URL
+        value: https://truthlens-ai-service.onrender.com
+      - key: AI_SERVICE_TIMEOUT_MS
+        value: 8000
+      - key: FACT_CHECK_API_BASE_URL
+        value: https://factchecktools.googleapis.com/v1alpha1
+      - key: GOOGLE_API_KEY
+        sync: false
+        value: replace-with-real-google-api-key
+      - key: FACT_CHECK_TIMEOUT_MS
+        value: 7000
+      - key: WHOIS_API_URL
+        value: https://www.whoisxmlapi.com/whoisserver/WhoisService
+      - key: WHOIS_API_KEY
+        sync: false
+        value: replace-with-real-whois-api-key
+      - key: WHOIS_TIMEOUT_MS
+        value: 4500
+      - key: SAFE_BROWSING_API_URL
+        value: https://safebrowsing.googleapis.com/v4/threatMatches:find
+      - key: SAFE_BROWSING_API_KEY
+        sync: false
+        value: replace-with-real-safe-browsing-key
+      - key: SAFE_BROWSING_TIMEOUT_MS
+        value: 4500
+      - key: ANALYSIS_CACHE_TTL_HOURS
+        value: 24
+      - key: HISTORY_DEFAULT_LIMIT
+        value: 10
+      - key: REQUEST_TIMEOUT_MS
+        value: 10000
+      - key: MOCK_EXTERNAL_SERVICES
+        value: false

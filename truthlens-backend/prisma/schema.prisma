@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AnalysisInputType {
+  URL
+  TEXT
+}
+
+model User {
+  id           String           @id @default(cuid())
+  email        String           @unique @db.VarChar(191)
+  passwordHash String           @map("password_hash") @db.VarChar(255)
+  name         String?          @db.VarChar(120)
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  reports   AnalysisReport[]
+
+  @@map("users")
+}
+
+model AnalysisReport {
+  id                 String            @id @default(cuid())
+  userId             String?           @map("user_id")
+  user               User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  inputType          AnalysisInputType @map("input_type")
+  url                String?           @db.Text
+  textHash           String?           @db.VarChar(64) @map("text_hash")
+  cacheKey           String            @db.VarChar(191) @map("cache_key")
+  finalScore         Int               @map("final_score")
+  category           String            @db.VarChar(64)
+  aiBreakdown        Json              @db.JsonB @map("ai_breakdown")
+  factCheckBreakdown Json              @db.JsonB @map("fact_check_breakdown")
+  domainFlags        Json              @db.JsonB @map("domain_flags")
+  deductions         Json              @db.JsonB
+  responsePayload    Json              @db.JsonB @map("response_payload")
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+
+  @@index([url], map: "idx_analysis_report_url")
+  @@index([textHash], map: "idx_analysis_report_text_hash")
+  @@index([cacheKey, createdAt], map: "idx_analysis_report_cache_key_created_at")
+  @@index([createdAt], map: "idx_analysis_report_created_at")
+  @@map("analysis_reports")
+}
