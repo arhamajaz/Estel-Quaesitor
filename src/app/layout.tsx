@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Providers } from "@/app/providers";
 import { cn } from "@/lib/utils";
 
-const inter = Inter({ subsets: ["latin"] });
-
 export const metadata: Metadata = {
-  title: "Estel-Quaesitor | Fake News Detection",
-  description: "AI-powered fake news detection and fact verification platform.",
+  title: "TruthLens | AI Credibility Analysis",
+  description:
+    "Analyze articles with explainable AI, fact-check evidence, and domain trust signals.",
 };
 
 export default function RootLayout({
@@ -19,7 +17,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
-      <body className={cn(inter.className, "min-h-screen bg-background antialiased selection:bg-primary/20 selection:text-primary")}>
+      <body
+        className={cn(
+          "min-h-screen bg-background antialiased selection:bg-primary/20 selection:text-primary"
+        )}
+      >
         <Providers>
           <Navbar />
           <main className="flex-1">

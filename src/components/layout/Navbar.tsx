@@ -1,36 +1,74 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
+
+const navItems = [
+  { href: "/", label: "Dashboard" },
+  { href: "/analyze", label: "Analyze" },
+  { href: "/history", label: "History" },
+];
+
+function navLinkClass(isActive: boolean): string {
+  return `rounded-md px-3 py-2 text-sm transition ${
+    isActive
+      ? "bg-zinc-800 text-zinc-100"
+      : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+  }`;
+}
 
 export function Navbar() {
+  const pathname = usePathname();
+  const { isAuthenticated, user, logout } = useAuth();
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-14 max-w-screen-2xl items-center">
-        <Link href="/" className="mr-6 flex items-center space-x-2">
-          <ShieldCheck className="h-6 w-6 text-primary" />
-          <span className="font-bold text-lg tracking-tight bg-gradient-to-r from-primary to-primary-foreground bg-clip-text text-transparent">
-            TruthLens
+    <header className="sticky top-0 z-50 border-b border-zinc-800 bg-black/80 backdrop-blur-md">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 md:px-8">
+        <Link href="/" className="flex items-center gap-2">
+          <span className="rounded-lg bg-emerald-500/20 p-1.5 text-emerald-300">
+            <ShieldCheck className="h-4 w-4" />
           </span>
+          <span className="text-lg font-semibold tracking-tight text-zinc-100">TruthLens</span>
         </Link>
-        <nav className="flex flex-1 items-center space-x-8 text-sm font-medium">
-          <Link
-            href="/analyze"
-            className="px-3 py-2 transition-all hover:text-foreground/80 text-foreground/60 hover:border border-transparent hover:border-blue-400 rounded"
-          >
-            Analyze
-          </Link>
-          <Link
-            href="/learn"
-            className="px-3 py-2 transition-all hover:text-foreground/80 text-foreground/60 hover:border border-transparent hover:border-blue-400 rounded"
-          >
-            Learn
-          </Link>
-          <Link
-            href="/about"
-            className="px-3 py-2 transition-all hover:text-foreground/80 text-foreground/60 hover:border border-transparent hover:border-blue-400 rounded"
-          >
-            About
-          </Link>
+
+        <nav className="hidden items-center gap-1 md:flex">
+          {navItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={navLinkClass(pathname === item.href)}
+            >
+              {item.label}
+            </Link>
+          ))}
         </nav>
+
+        <div className="flex items-center gap-2">
+          {isAuthenticated ? (
+            <>
+              <span className="hidden text-xs text-zinc-400 sm:inline">{user?.email}</span>
+              <Button
+                variant="ghost"
+                onClick={logout}
+                className="text-zinc-200 hover:bg-zinc-900 hover:text-zinc-100"
+              >
+                Logout
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button asChild variant="ghost" className="text-zinc-200 hover:bg-zinc-900">
+                <Link href="/login">Login</Link>
+              </Button>
+              <Button asChild className="bg-emerald-500 text-black hover:bg-emerald-400">
+                <Link href="/signup">Sign Up</Link>
+              </Button>
+            </>
+          )}
+        </div>
       </div>
     </header>
   );

@@ -83,10 +83,10 @@ export function Hero() {
     return () => clearInterval(interval);
   }, [bookPages.length]);
 
-  const highlightText = (text, highlights) => {
-    return text.split(" ").map((word, i) => {
+  const highlightText = (text: string, highlights: string[]) => {
+    return text.split(" ").map((word: string, i: number) => {
       const isHighlighted = highlights.some(
-        (h) =>
+        (h: string) =>
           word.toLowerCase().includes(h.toLowerCase()) ||
           h.toLowerCase().includes(word.toLowerCase())
       );

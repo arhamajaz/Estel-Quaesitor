@@ -317,7 +317,7 @@ export async function analyzeArticle(url: string): Promise<AnalysisResult> {
     `Credibility score: ${credibilityScore}/100 - ${trustLevel} Trust Level.`,
   ];
 
-  const factChecks = [
+  const factChecks: AnalysisResult["factChecks"] = [
     {
       claim: "Claims in the article require independent verification",
       verdict: "Unverified" as const,
@@ -325,7 +325,7 @@ export async function analyzeArticle(url: string): Promise<AnalysisResult> {
     },
     {
       claim: "Source attribution is provided throughout",
-      verdict: Math.random() > 0.5 ? "True" : "Misleading",
+      verdict: (Math.random() > 0.5 ? "True" : "Misleading") as "True" | "Misleading",
       source: "Content Analysis",
     },
   ];
@@ -408,20 +408,20 @@ export async function analyzeText(text: string): Promise<AnalysisResult> {
     `Text length: ${text.length} characters analyzed.`,
   ];
 
-  const factChecks = [
+  const factChecks: AnalysisResult["factChecks"] = [
     {
       claim: "Contains quantifiable data or statistics",
-      verdict: hasNumbers ? "True" : "Unverified",
+      verdict: (hasNumbers ? "True" : "Unverified") as "True" | "Unverified",
       source: "Content Analysis",
     },
     {
       claim: "References external sources or research",
-      verdict: hasSources ? "True" : "Unverified",
+      verdict: (hasSources ? "True" : "Unverified") as "True" | "Unverified",
       source: "Source Attribution",
     },
     {
       claim: "Uses measured language and qualifiers",
-      verdict: hasQualifiers ? "True" : "Misleading",
+      verdict: (hasQualifiers ? "True" : "Misleading") as "True" | "Misleading",
       source: "Language Analysis",
     },
   ];
