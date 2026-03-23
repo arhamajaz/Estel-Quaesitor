@@ -14,7 +14,12 @@ export const analysisApi = {
       return response.data;
     } catch (error: unknown) {
       if (axios.isAxiosError(error)) {
-        throw new Error(error.response?.data?.error || "Failed to analyze text.");
+        throw new Error(
+          error.response?.data?.error || 
+          error.response?.data?.message || 
+          (error.message === "Network Error" ? "Network Error: CORS issue or Server Down" : error.message) || 
+          "Failed to analyze text."
+        );
       }
       throw error;
     }
@@ -52,7 +57,7 @@ export const learnApi = {
 
 export function toApiError(error: unknown): { message: string } {
   if (axios.isAxiosError(error)) {
-    return { message: error.response?.data?.error || "An API error occurred." };
+    return { message: error.response?.data?.error || error.response?.data?.message || error.message || "An API error occurred." };
   }
   if (error instanceof Error) return { message: error.message };
   return { message: "An unknown error occurred." };

@@ -7,15 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react";
 import type { LearningFlashcard as Flashcard } from "@/types/api";
-const useAnalysis = () => ({ analysisResult: null as { learningFlashcards?: Flashcard[], detailedSummary?: { headline?: string } } | null }); // TODO: Wire to real backend state
 
-export default function FlashcardsPage() {
+export function FlashcardsClient({ flashcards, articleTitle }: { flashcards: Flashcard[], articleTitle: string }) {
   const router = useRouter();
-  const { analysisResult } = useAnalysis();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
-  const flashcards: Flashcard[] = analysisResult?.learningFlashcards || [];
-  const articleTitle = analysisResult?.detailedSummary?.headline || "Article";
 
   const goToPrevious = () => {
     setCurrentIndex((prev) => (prev === 0 ? flashcards.length - 1 : prev - 1));
@@ -247,7 +243,7 @@ export default function FlashcardsPage() {
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-amber-700 dark:text-amber-400">3.</span>
-                  <span>Understand the concepts, don&apos;t just memorize</span>
+                  <span>Understand the concepts, don't just memorize</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-amber-700 dark:text-amber-400">4.</span>
@@ -265,7 +261,7 @@ export default function FlashcardsPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-muted-foreground">
-                  You&apos;re on the last flashcard. Consider repeating the deck to reinforce your knowledge.
+                  You're on the last flashcard. Consider repeating the deck to reinforce your knowledge.
                 </p>
                 <div className="flex gap-2">
                   <Button

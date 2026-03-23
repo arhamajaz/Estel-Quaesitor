@@ -71,6 +71,8 @@ model AnalysisHistory {
   biasDetection    String
   emotionalTone    String
   extractedClaims  Json     
+  flashcards       Json?
+  quiz             Json?
   createdAt        DateTime @default(now())
 
   // Relationship back to the User

@@ -15,6 +15,7 @@ interface LearningModuleProps {
   analysis: AnalyzeApiResponse;
   sourceContent: string;
   sourceType: AnalyzeInputType;
+  recordId?: string;
 }
 
 type TabKey = "quiz" | "flashcards";
@@ -56,6 +57,7 @@ export function LearningModule({
   analysis,
   sourceContent,
   sourceType,
+  recordId,
 }: LearningModuleProps) {
   const [activeTab, setActiveTab] = useState<TabKey>("quiz");
   const [loading, setLoading] = useState(false);
@@ -92,7 +94,8 @@ export function LearningModule({
         article_text: articleText,
         article_url: articleUrl,
         analysis: analysisPayload,
-      });
+        recordId,
+      } as any);
 
       setLearningPack(response);
       setSelectedAnswers({});

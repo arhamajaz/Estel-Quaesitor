@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { GoogleGenAI } from "@google/genai";
 import axios from "axios";
+import * as cheerio from "cheerio";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "../auth/[...nextauth]/route";
 
@@ -15,20 +16,41 @@ export async function POST(req: NextRequest) {
   try {
     // Read NextAuth session
     const session = await getServerSession(authOptions);
-    const userId = (session?.user as { id?: string })?.id; // Cast to bypass TS error since NextAuth default session type lacks 'id'
+    const userId = (session?.user as { id?: string })?.id;
 
     const body = await req.json();
-    const { text } = body;
+    let { text } = body;
+    const { url } = body;
+
+    // Detect if user pasted a URL directly into the text field
+    let targetUrl = url;
+    if (!targetUrl && text && typeof text === "string" && text.trim().match(/^https?:\/\/[^\s]+$/)) {
+      targetUrl = text.trim();
+      text = "";
+    }
+
+    // --- TASK 2: URL SCRAPING LOGIC ---
+    if (targetUrl) {
+      try {
+        const scrapeRes = await axios.get(targetUrl, { timeout: 10000 });
+        const $ = cheerio.load(scrapeRes.data);
+        // Extract core paragraphs and remove scripts/styles
+        $('script, style, noscript, nav, footer, header').remove();
+        const pTags = $('p').map((i, el) => $(el).text()).get().join('\n');
+        text = pTags;
+      } catch (scrapeErr) {
+        console.error("Scraping error:", scrapeErr);
+        return NextResponse.json({ error: "400 Bad Request: Could not scrape URL. The website might be blocking us or the URL is invalid." }, { status: 400 });
+      }
+    }
 
     // --- TASK 1: STRICT VALIDATION ---
     if (!text || typeof text !== "string" || text.trim() === "") {
-      return NextResponse.json({ error: "Missing or invalid text property." }, { status: 400 });
+      return NextResponse.json({ error: "Missing or invalid text property after parsing." }, { status: 400 });
     }
     
     if (text.length > MAX_TEXT_LENGTH) {
-      return NextResponse.json({ 
-        error: `Payload too large. Submitted ${text.length} characters. Maximum allowed is ${MAX_TEXT_LENGTH}.` 
-      }, { status: 400 });
+      text = text.substring(0, MAX_TEXT_LENGTH);
     }
 
     // Google Gemini Implementation
@@ -59,12 +81,12 @@ export async function POST(req: NextRequest) {
     }
 
     // --- TASK 1: CONCURRENCY ---
-    // Map over claims and return an array of Promises
     const factCheckPromises = llmResult.extractedClaims.map(async (claim: string) => {
       try {
         const factCheckApiUrl = `https://factchecktools.googleapis.com/v1alpha1/claims:search`;
         const { data } = await axios.get(factCheckApiUrl, {
           params: { query: claim, key: process.env.GOOGLE_FACT_CHECK_API_KEY },
+          timeout: 8000,
         });
 
         if (data.claims && data.claims.length > 0) {
@@ -80,7 +102,6 @@ export async function POST(req: NextRequest) {
         console.error(`Fact check failed for claim: ${claim}`, err);
       }
 
-      // Default fallback return if API fails or no match found
       return {
         claim,
         verdict: "Unverified (No matches found)",
@@ -89,8 +110,11 @@ export async function POST(req: NextRequest) {
       };
     });
 
-    // Execute all API requests simultaneously
-    const factCheckResults = await Promise.all(factCheckPromises);
+    // Ensure Promise.all has broad catch to prevent unhandled rejections crashing the Vercel function
+    const factCheckResults = await Promise.all(factCheckPromises).catch(err => {
+      console.error("Promise.all Fact check failure:", err);
+      return llmResult.extractedClaims.map((claim: string) => ({ claim, verdict: "Unverified", sourceUrl: null, publisher: null }));
+    });
 
     const finalPayload = {
       credibilityScore: llmResult.credibilityScore,
@@ -100,18 +124,24 @@ export async function POST(req: NextRequest) {
     };
 
     // --- TASK 3: DATABASE LINKING ---
-    const historyRecord = await prisma.analysisHistory.create({
-      data: {
-        userId: userId || null, // Tied to session IF logged in
-        textAnalyzed: text,
-        credibilityScore: finalPayload.credibilityScore,
-        biasDetection: finalPayload.biasDetection,
-        emotionalTone: finalPayload.emotionalTone,
-        extractedClaims: finalPayload.extractedClaims, 
-      },
-    });
+    let recordId = null;
+    try {
+      const historyRecord = await prisma.analysisHistory.create({
+        data: {
+          userId: userId || null,
+          textAnalyzed: targetUrl || text.substring(0, 100) + "...", // Save URL or truncated text so DB isn't overloaded
+          credibilityScore: finalPayload.credibilityScore,
+          biasDetection: finalPayload.biasDetection,
+          emotionalTone: finalPayload.emotionalTone,
+          extractedClaims: finalPayload.extractedClaims, 
+        },
+      });
+      recordId = historyRecord.id;
+    } catch (dbErr) {
+      console.error("DB Save Error:", dbErr);
+    }
 
-    return NextResponse.json({ success: true, data: finalPayload, recordId: historyRecord.id }, { status: 200 });
+    return NextResponse.json({ success: true, data: finalPayload, recordId }, { status: 200 });
 
   } catch (error: unknown) {
     console.error("Analysis Error:", error);

@@ -128,7 +128,7 @@ export function Analyze() {
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <span
                           className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
-                            item.verdict === 'Unverified (No matches found)'
+                            item.verdict === 'Unverified (No matches found)' || item.verdict === 'Unverified'
                               ? 'bg-zinc-700/30 text-zinc-300 border-zinc-600/40'
                               : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
                           }`}
@@ -141,6 +141,11 @@ export function Analyze() {
                         <a href={item.sourceUrl} target="_blank" className="text-xs text-blue-400 hover:underline">
                           Verified by {item.publisher}
                         </a>
+                      )}
+                      {(item.verdict === 'Unverified (No matches found)' || item.verdict === 'Unverified') && (
+                        <p className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-amber-500/20 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-medium text-amber-500/90">
+                          <span>⚠️</span> External verification timed out or unavailable. Relying on AI assessment.
+                        </p>
                       )}
                     </article>
                   ))}
