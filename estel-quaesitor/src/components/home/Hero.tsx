@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { motion } from "framer-motion";
 import { ArrowRight, Search } from "lucide-react";
@@ -205,7 +205,7 @@ export function Hero() {
           className="max-w-[700px] text-lg text-muted-foreground sm:text-xl"
         >
           Instantly check article credibility, detect bias, and verify facts.
-          Don't let fake news mislead you.
+          Don&apos;t let fake news mislead you.
         </motion.p>
 
         <motion.div

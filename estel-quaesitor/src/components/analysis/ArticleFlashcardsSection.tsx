@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, BookMarked } from "lucide-react";
-import type { Flashcard } from "@/lib/mock-analysis";
+import type { LearningFlashcard as Flashcard } from "@/types/api";
 
 interface ArticleFlashcardsSectionProps {
   flashcards: Flashcard[];
@@ -58,7 +58,7 @@ export function ArticleFlashcardsSection({
               <div className="space-y-4 w-full">
                 <div className="text-sm font-medium text-primary">Question</div>
                 <h3 className="text-xl md:text-2xl font-bold leading-relaxed break-words">
-                  {currentFlashcard.question}
+                  {currentFlashcard.front}
                 </h3>
                 <p className="text-xs text-muted-foreground">
                   Click to reveal answer
@@ -77,7 +77,7 @@ export function ArticleFlashcardsSection({
               <div className="space-y-4 w-full">
                 <div className="text-sm font-medium opacity-90">Answer</div>
                 <p className="text-lg md:text-xl font-medium leading-relaxed break-words">
-                  {currentFlashcard.answer}
+                  {currentFlashcard.back}
                 </p>
               </div>
             </div>
@@ -145,7 +145,7 @@ export function ArticleFlashcardsSection({
         <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-lg p-4">
           <p className="text-sm text-amber-900 dark:text-amber-200">
             <strong>💡 Study Tip:</strong> Review each flashcard at least 3 times.
-            Understand the answers, don't just memorize them. Try to recall answers
+            Understand the answers, don&apos;t just memorize them. Try to recall answers
             before flipping the card.
           </p>
         </div>

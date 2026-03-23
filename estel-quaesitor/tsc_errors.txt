@@ -1,0 +1,5 @@
+﻿src/components/history/HistoryList.tsx(33,42): error TS2339: Property 'getHistory' does not exist on type '{ analyzeText(text: string): Promise<any>; }'.
+src/components/learning/LearningModule.tsx(5,10): error TS2305: Module '"@/services/api"' has no exported member 'learnApi'.
+src/contexts/AuthContext.tsx(12,10): error TS2305: Module '"@/services/api"' has no exported member 'AUTH_UNAUTHORIZED_EVENT'.
+src/contexts/AuthContext.tsx(12,35): error TS2305: Module '"@/services/api"' has no exported member 'authApi'.
+src/contexts/AuthContext.tsx(12,44): error TS2305: Module '"@/services/api"' has no exported member 'tokenStorage'.

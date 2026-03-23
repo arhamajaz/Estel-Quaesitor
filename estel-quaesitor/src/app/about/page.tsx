@@ -87,11 +87,11 @@ export default function AboutPage() {
             className="space-y-3 bg-gradient-to-r from-primary/10 via-transparent to-blue-500/10 p-8 rounded-2xl border border-primary/20"
           >
             <p className="text-xl md:text-2xl font-semibold text-primary">
-              "Empowering Truth in the Age of AI-Generated Misinformation"
+              &quot;Empowering Truth in the Age of AI-Generated Misinformation&quot;
             </p>
             <p className="text-base text-muted-foreground leading-relaxed">
               In an era where artificial intelligence can create convincing false
-              narratives in seconds, we're building the intelligent defense system
+              narratives in seconds, we&apos;re building the intelligent defense system
               our society desperately needs.
             </p>
           </motion.div>
@@ -265,7 +265,7 @@ export default function AboutPage() {
                 </p>
                 <div className="pt-4 border-t border-border">
                   <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
-                    ✨ That's when Estel-Quaesitor was born
+                    ✨ That&apos;s when Estel-Quaesitor was born
                   </p>
                 </div>
               </motion.div>
@@ -283,7 +283,7 @@ export default function AboutPage() {
               >
                 <h3 className="text-3xl font-bold">Our Solution</h3>
                 <p className="text-muted-foreground leading-relaxed text-lg">
-                  Fake News Detector doesn't just tell you if something is
+                  Fake News Detector doesn&apos;t just tell you if something is
                   fake—it teaches you WHY. Through AI-powered analysis,
                   fact-checking, and educational tools like flashcards and quizzes,
                   we turn every fact-check into a learning opportunity.
@@ -460,7 +460,7 @@ export default function AboutPage() {
             misinformation.
           </p>
           <p className="text-sm text-muted-foreground">
-            "In truth we seek, in truth we stand. Misinformation will not divide us."
+            &quot;In truth we seek, in truth we stand. Misinformation will not divide us.&quot;
           </p>
         </div>
       </motion.section>

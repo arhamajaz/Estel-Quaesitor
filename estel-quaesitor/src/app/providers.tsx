@@ -1,13 +1,12 @@
 "use client";
 
 import { ReactNode } from "react";
-import { AuthProvider } from "@/contexts/AuthContext";
-import { AnalysisProvider } from "@/lib/AnalysisContext";
+import { AuthProvider } from "@/components/providers/AuthProvider";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
-      <AnalysisProvider>{children}</AnalysisProvider>
+      {children}
     </AuthProvider>
   );
 }

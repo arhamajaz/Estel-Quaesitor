@@ -116,7 +116,7 @@ export function DetailedSummaryCard({
               Key Information & Details ({keyPoints.length})
             </CardTitle>
             <p className="text-xs text-muted-foreground mt-2">
-              Comprehensive breakdown of the article's main arguments, findings, and implications
+              Comprehensive breakdown of the article&apos;s main arguments, findings, and implications
             </p>
           </CardHeader>
           <CardContent>

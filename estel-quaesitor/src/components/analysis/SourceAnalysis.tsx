@@ -26,7 +26,7 @@ export function SourceAnalysis({ domain, trustLevel, notes }: SourceAnalysisProp
           </div>
         </div>
         <div className="mt-4 p-3 bg-secondary/30 rounded-md border border-border/50">
-          <p className="text-sm italic">"{notes}"</p>
+          <p className="text-sm italic">&quot;{notes}&quot;</p>
         </div>
       </CardContent>
     </Card>

@@ -86,6 +86,7 @@ export function LearningModule({
         sourceType
       );
 
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { meta: _meta, ...analysisPayload } = analysis;
       const response = await learnApi.generate({
         article_text: articleText,

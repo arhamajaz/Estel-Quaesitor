@@ -4,8 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
-import { toApiError } from "@/services/api";
+import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,7 +14,6 @@ interface AuthFormProps {
 }
 
 export function AuthForm({ mode }: AuthFormProps) {
-  const { login, register } = useAuth();
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -31,15 +29,22 @@ export function AuthForm({ mode }: AuthFormProps) {
     setLoading(true);
 
     try {
-      if (isLogin) {
-        await login({ email, password });
-      } else {
-        await register({ name, email, password });
+      const result = await signIn("credentials", {
+        redirect: false,
+        email,
+        password,
+        name: isLogin ? undefined : name,
+        action: isLogin ? "login" : "register",
+      });
+
+      if (result?.error) {
+        throw new Error(result.error);
       }
       router.push("/analyze");
-    } catch (error) {
-      const apiError = toApiError(error);
-      setError(apiError.message);
+      router.refresh();
+    } catch (err: unknown) {
+      if (err instanceof Error) setError(err.message || "Authentication failed.");
+      else setError("Authentication failed.");
     } finally {
       setLoading(false);
     }
