@@ -3,10 +3,12 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AuthForm } from "@/components/auth/AuthForm";
-import { useAuth } from "@/contexts/AuthContext";
+import { useSession } from "next-auth/react";
 
 export default function SignupPage() {
-  const { isAuthenticated, isBootstrapping } = useAuth();
+  const { status } = useSession();
+  const isAuthenticated = status === "authenticated";
+  const isBootstrapping = status === "loading";
   const router = useRouter();
 
   useEffect(() => {

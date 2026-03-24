@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { HistoryList } from "@/components/history/HistoryList";
-import { useAuth } from "@/contexts/AuthContext";
+import { useSession } from "next-auth/react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 export default function HistoryPage() {
-  const { isAuthenticated, isBootstrapping } = useAuth();
+  const { status } = useSession();
+  const isAuthenticated = status === "authenticated";
+  const isBootstrapping = status === "loading";
 
   if (isBootstrapping) {
     return (

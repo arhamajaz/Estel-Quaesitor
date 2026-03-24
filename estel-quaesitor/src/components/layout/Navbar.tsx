@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useSession, signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 
 const navItems = [
@@ -22,7 +22,10 @@ function navLinkClass(isActive: boolean): string {
 
 export function Navbar() {
   const pathname = usePathname();
-  const { isAuthenticated, user, logout } = useAuth();
+  const { data: session, status } = useSession();
+  const isAuthenticated = status === "authenticated";
+  const user = session?.user;
+  const logout = () => signOut();
 
   return (
     <header className="sticky top-0 z-50 border-b border-zinc-800 bg-black/80 backdrop-blur-md">

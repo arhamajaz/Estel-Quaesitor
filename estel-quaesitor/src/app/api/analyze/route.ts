@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     if (!text || typeof text !== "string" || text.trim() === "") {
       return NextResponse.json({ error: "Missing or invalid text property after parsing." }, { status: 400 });
     }
-    
+
     if (text.length > MAX_TEXT_LENGTH) {
       text = text.substring(0, MAX_TEXT_LENGTH);
     }
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
     `;
 
     const geminiResponse = await ai.models.generateContent({
-      model: "gemini-1.5-flash",
+      model: "gemini-2.5-flash",
       contents: prompt,
       config: { responseMimeType: "application/json" },
     });
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
     let rawText = geminiResponse.text || "{}";
     rawText = rawText.replace(/```json/gi, "").replace(/```/g, "").trim();
     const llmResult = JSON.parse(rawText);
-    
+
     if (!llmResult.extractedClaims || !Array.isArray(llmResult.extractedClaims)) {
       throw new Error("LLM failed to generate a valid response structure.");
     }
@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
           credibilityScore: finalPayload.credibilityScore,
           biasDetection: finalPayload.biasDetection,
           emotionalTone: finalPayload.emotionalTone,
-          extractedClaims: finalPayload.extractedClaims, 
+          extractedClaims: finalPayload.extractedClaims,
         },
       });
       recordId = historyRecord.id;
