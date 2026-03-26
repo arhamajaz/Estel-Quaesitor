@@ -15,6 +15,10 @@ export async function middleware(request: NextRequest) {
   const ip = request.headers.get('x-forwarded-for') ?? (request as any).ip ?? '127.0.0.1';
 
   try {
+    if (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN) {
+      // Allow request but log warning
+      return NextResponse.next();
+    }
     // Check the rate limit for this IP
     const { success, limit, reset, remaining } = await ratelimit.limit(ip);
 

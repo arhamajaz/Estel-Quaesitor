@@ -1,13 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
 import { GoogleGenAI } from "@google/genai";
 import axios from "axios";
-import * as cheerio from "cheerio";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "../auth/[...nextauth]/route";
+import { scrapeArticle, ScrapedArticle } from "@/lib/scrapeArticle";
+import { checkDomainReputation, DomainReputation } from "@/lib/checkDomainReputation";
+import prisma from "@/lib/prisma";
+import { generateUrlHash } from "@/utils/hashUrl";
 
-const prisma = new PrismaClient();
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+// Fallback to Gemini key if the dedicated Fact Check key is missing or invalid
+const FACT_CHECK_KEY = (process.env.GOOGLE_FACT_CHECK_API_KEY && !process.env.GOOGLE_FACT_CHECK_API_KEY.startsWith('AQ.')) 
+  ? process.env.GOOGLE_FACT_CHECK_API_KEY 
+  : process.env.GEMINI_API_KEY;
+
 const MAX_TEXT_LENGTH = 15000;
 
 export const maxDuration = 60; // Mitigating Vercel Hobby tier timeout limit
@@ -29,22 +36,77 @@ export async function POST(req: NextRequest) {
       text = "";
     }
 
-    // --- TASK 2: URL SCRAPING LOGIC ---
+    // --- SMART CACHING LAYER ---
+    let urlHash = null;
+    if (targetUrl) {
+      urlHash = generateUrlHash(targetUrl);
+      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      try {
+        const cachedAnalysis = await prisma.analysisHistory.findFirst({
+          where: { 
+            urlHash: urlHash,
+            createdAt: { gte: twentyFourHoursAgo }
+          },
+          orderBy: { createdAt: 'desc' }
+        });
+
+        if (cachedAnalysis) {
+          console.log("CACHE HIT: Returning existing analysis for", targetUrl);
+          return NextResponse.json({ 
+            success: true, 
+            data: {
+              credibilityScore: cachedAnalysis.credibilityScore,
+              clickbaitScore: cachedAnalysis.clickbaitScore,
+              clickbaitReasoning: cachedAnalysis.clickbaitReasoning,
+              sourceTrustScore: cachedAnalysis.sourceTrustScore,
+              domainAnalysis: cachedAnalysis.domainAnalysis,
+              linkQuality: cachedAnalysis.linkQuality,
+              biasDetection: cachedAnalysis.biasDetection,
+              emotionalTone: cachedAnalysis.emotionalTone,
+              grammarScore: cachedAnalysis.grammarScore,
+              grammarFeedback: cachedAnalysis.grammarFeedback,
+              biasLeaning: cachedAnalysis.biasLeaning,
+              biasReasoning: cachedAnalysis.biasReasoning,
+              newsSummary: cachedAnalysis.newsSummary,
+              flashcards: cachedAnalysis.flashcards,
+              quiz: cachedAnalysis.quiz,
+              extractedClaims: cachedAnalysis.extractedClaims,
+              author: cachedAnalysis.author,
+              publishDate: cachedAnalysis.publishDate,
+              // Note: Domain Age/Safety Status could be updated, but for cache speed we return stored values
+              isSafeBrowsingFlagged: cachedAnalysis.credibilityScore <= 15, 
+            }, 
+            recordId: cachedAnalysis.id,
+            cached: true 
+          }, { status: 200 });
+        }
+      } catch (cacheErr) {
+        console.error("Cache Check Error:", cacheErr);
+      }
+    }
+
+    // --- SOURCE METADATA (populated when a URL is provided) ---
+    let articleMeta: ScrapedArticle | null = null;
+    let domainRep: DomainReputation | null = null;
+
+    // --- ENHANCED URL SCRAPING + DOMAIN CHECK (parallel) ---
     if (targetUrl) {
       try {
-        const scrapeRes = await axios.get(targetUrl, { timeout: 10000 });
-        const $ = cheerio.load(scrapeRes.data);
-        // Extract core paragraphs and remove scripts/styles
-        $('script, style, noscript, nav, footer, header').remove();
-        const pTags = $('p').map((i, el) => $(el).text()).get().join('\n');
-        text = pTags;
+        const [scraped, reputation] = await Promise.all([
+          scrapeArticle(targetUrl),
+          checkDomainReputation(targetUrl),
+        ]);
+
+        articleMeta = scraped;
+        domainRep = reputation;
+        text = scraped.text;
       } catch (scrapeErr) {
         console.error("Scraping error:", scrapeErr);
         return NextResponse.json({ error: "400 Bad Request: Could not scrape URL. The website might be blocking us or the URL is invalid." }, { status: 400 });
       }
     }
 
-    // --- TASK 1: STRICT VALIDATION ---
+    // --- STRICT VALIDATION ---
     if (!text || typeof text !== "string" || text.trim() === "") {
       return NextResponse.json({ error: "Missing or invalid text property after parsing." }, { status: 400 });
     }
@@ -53,16 +115,54 @@ export async function POST(req: NextRequest) {
       text = text.substring(0, MAX_TEXT_LENGTH);
     }
 
-    // Google Gemini Implementation
+    // --- BUILD SOURCE CONTEXT for the LLM ---
+    let sourceContext = "";
+    if (targetUrl) {
+      const parts: string[] = [];
+      parts.push(`Source URL: ${targetUrl}`);
+      if (articleMeta?.author) parts.push(`Author: ${articleMeta.author}`);
+      if (articleMeta?.publishDate) parts.push(`Published: ${articleMeta.publishDate}`);
+      if (domainRep?.domainAge) parts.push(`Domain Age: ${domainRep.domainAge}`);
+      if (domainRep?.registrationDate) parts.push(`Registration Date: ${domainRep.registrationDate}`);
+      parts.push(`Safe Browsing Flagged: ${domainRep?.isSafeBrowsingFlagged ? "YES — " + domainRep.safeBrowsingThreats.join(", ") : "No"}`);
+      if (articleMeta?.outboundLinks && articleMeta.outboundLinks.length > 0) {
+        parts.push(`Outbound Links (${articleMeta.outboundLinks.length}): ${articleMeta.outboundLinks.slice(0, 10).join(", ")}`);
+      }
+      sourceContext = `\n\n--- SOURCE METADATA ---\n${parts.join("\n")}\n--- END SOURCE METADATA ---\n`;
+    }
+
+    // --- GEMINI PROMPT (with source analysis) ---
     const prompt = `
-      Act as an expert journalist and fact-checker. Analyze the following text.
+      Act as an expert journalist and fact-checker. Analyze the following text and its source metadata (if provided).
       Return EXACTLY this JSON format:
       {
         "credibilityScore": number from 0-100,
-        "biasDetection": "string describing bias",
-        "emotionalTone": "string describing tone",
-        "extractedClaims": ["claim 1", "claim 2"]
+        "clickbaitScore": number from 0-100,
+        "clickbaitReasoning": "1-2 sentence explanation of sensationalism or withholding tactics",
+        "sourceTrustScore": number from 0-100 (based on domain age, safety status, author presence, and link quality; use 50 if no source metadata is available),
+        "domainAnalysis": "1-2 sentence evaluation of the domain's history, safety, and author credibility",
+        "linkQuality": "1-2 sentence evaluation of whether outbound links point to credible sources or echo-chamber blogs",
+        "grammarScore": number from 0-100,
+        "grammarFeedback": "short sentence about quality",
+        "biasLeaning": "Left" | "Center" | "Right",
+        "biasReasoning": "1-2 sentences explaining the political leaning",
+        "newsSummary": "A concise 50-100 word summary of the news content",
+        "flashcards": [
+          { "question": "string", "answer": "string" }
+        ],
+        "quiz": [
+          { 
+            "question": "string", 
+            "options": ["string", "string", "string", "string"], 
+            "correctAnswer": "string", 
+            "explanation": "string" 
+          }
+        ],
+        "extractedClaims": [
+          { "claim": "The full claim text", "searchQuery": "concise 3-5 word search query" }
+        ]
       }
+      ${sourceContext}
       Text: "${text}"
     `;
 
@@ -73,67 +173,162 @@ export async function POST(req: NextRequest) {
     });
 
     let rawText = geminiResponse.text || "{}";
-    rawText = rawText.replace(/```json/gi, "").replace(/```/g, "").trim();
-    const llmResult = JSON.parse(rawText);
+    
+    // --- ROBUST JSON PARSING ---
+    let llmResult;
+    try {
+      // Stripping Markdown wrappers and cleaning whitespace
+      const cleanedJson = rawText
+        .replace(/```json/gi, "")
+        .replace(/```/g, "")
+        .replace(/^[\s\n]*\{/, "{")
+        .replace(/\}[\s\n]*$/, "}")
+        .trim();
+        
+      llmResult = JSON.parse(cleanedJson);
+    } catch (parseErr) {
+      console.error("LLM JSON Parse Error:", parseErr, "Raw Content:", rawText);
+      throw new Error("AI returned an unreadable response. Please try again with different text.");
+    }
 
     if (!llmResult.extractedClaims || !Array.isArray(llmResult.extractedClaims)) {
       throw new Error("LLM failed to generate a valid response structure.");
     }
 
-    // --- TASK 1: CONCURRENCY ---
-    const factCheckPromises = llmResult.extractedClaims.map(async (claim: string) => {
+    // --- RETRY UTILITY WITH EXPONENTIAL BACKOFF ---
+    async function fetchWithRetry(url: string, params: any, retries = 2, backoff = 1000): Promise<any> {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s strict timeout
+
       try {
+        const response = await axios.get(url, {
+          params,
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+        return response.data;
+      } catch (err: any) {
+        clearTimeout(timeoutId);
+        const isRetryable = err.response?.status >= 500 || err.name === "AbortError" || err.code === "ECONNABORTED";
+        
+        if (retries > 0 && isRetryable) {
+          console.warn(`Retrying fetch... Attempts left: ${retries}. Waiting ${backoff}ms`);
+          await new Promise(resolve => setTimeout(resolve, backoff));
+          return fetchWithRetry(url, params, retries - 1, backoff * 2);
+        }
+        throw err;
+      }
+    }
+
+    // --- FACT CHECK CONCURRENCY ---
+    const factCheckPromises = llmResult.extractedClaims.map(async (claimObj: { claim: string; searchQuery: string }) => {
+      try {
+        console.log("Original Claim:", claimObj.claim);
+        // Payload Optimization: Max 500 chars for the search query
+        const optimizedQuery = claimObj.searchQuery.substring(0, 500);
+        console.log("Searching Google For:", optimizedQuery);
+
         const factCheckApiUrl = `https://factchecktools.googleapis.com/v1alpha1/claims:search`;
-        const { data } = await axios.get(factCheckApiUrl, {
-          params: { query: claim, key: process.env.GOOGLE_FACT_CHECK_API_KEY },
-          timeout: 8000,
+        const data = await fetchWithRetry(factCheckApiUrl, { 
+          query: optimizedQuery, 
+          key: FACT_CHECK_KEY 
         });
 
         if (data.claims && data.claims.length > 0) {
           const bestMatch = data.claims[0].claimReview[0];
           return {
-            claim,
+            claim: claimObj.claim,
             verdict: bestMatch.textualRating || "Unverified",
             sourceUrl: bestMatch.url,
             publisher: bestMatch.publisher?.name || "Unknown Source",
           };
         }
       } catch (err) {
-        console.error(`Fact check failed for claim: ${claim}`, err);
+        console.error(`Fact check failed for claim: ${claimObj.claim}`, err);
       }
 
       return {
-        claim,
+        claim: claimObj.claim,
         verdict: "Unverified (No matches found)",
         sourceUrl: null,
         publisher: null,
       };
     });
 
-    // Ensure Promise.all has broad catch to prevent unhandled rejections crashing the Vercel function
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const factCheckResults = await Promise.all(factCheckPromises).catch(err => {
       console.error("Promise.all Fact check failure:", err);
-      return llmResult.extractedClaims.map((claim: string) => ({ claim, verdict: "Unverified", sourceUrl: null, publisher: null }));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return llmResult.extractedClaims.map((c: any) => ({ 
+        claim: c.claim || "Unknown Claim", 
+        verdict: "Unverified", 
+        sourceUrl: null, 
+        publisher: null 
+      }));
     });
 
+    const isUnsafe = domainRep?.isSafeBrowsingFlagged || false;
+    let finalCredibilityScore = llmResult.credibilityScore;
+    let finalDomainAnalysis = llmResult.domainAnalysis;
+
+    // --- HARD-PENALTY OVERRIDE ---
+    if (isUnsafe) {
+      console.warn("CRITICAL: Domain flagged by Safe Browsing. Applying hard penalty.");
+      finalCredibilityScore = Math.min(finalCredibilityScore, 15);
+      finalDomainAnalysis = `CRITICAL WARNING: This domain has been flagged for malware or phishing by Google Safe Browsing. ${finalDomainAnalysis}`;
+    }
+
     const finalPayload = {
-      credibilityScore: llmResult.credibilityScore,
+      credibilityScore: finalCredibilityScore,
+      clickbaitScore: llmResult.clickbaitScore,
+      clickbaitReasoning: llmResult.clickbaitReasoning,
+      sourceTrustScore: llmResult.sourceTrustScore,
+      domainAnalysis: finalDomainAnalysis,
+      linkQuality: llmResult.linkQuality,
       biasDetection: llmResult.biasDetection,
       emotionalTone: llmResult.emotionalTone,
+      grammarScore: llmResult.grammarScore,
+      grammarFeedback: llmResult.grammarFeedback,
+      biasLeaning: llmResult.biasLeaning,
+      biasReasoning: llmResult.biasReasoning,
+      newsSummary: llmResult.newsSummary,
+      flashcards: llmResult.flashcards,
+      quiz: llmResult.quiz,
       extractedClaims: factCheckResults,
+      // Pass-through metadata for frontend display
+      author: articleMeta?.author || null,
+      publishDate: articleMeta?.publishDate || null,
+      outboundLinks: articleMeta?.outboundLinks || [],
+      domainAge: domainRep?.domainAge || null,
+      isSafeBrowsingFlagged: isUnsafe,
     };
 
-    // --- TASK 3: DATABASE LINKING ---
+    // --- DATABASE PERSISTENCE ---
     let recordId = null;
     try {
       const historyRecord = await prisma.analysisHistory.create({
         data: {
           userId: userId || null,
-          textAnalyzed: targetUrl || text.substring(0, 100) + "...", // Save URL or truncated text so DB isn't overloaded
+          urlHash: urlHash, // Save the hash for future cache hits
+          textAnalyzed: targetUrl || text.substring(0, 100) + "...",
           credibilityScore: finalPayload.credibilityScore,
+          clickbaitScore: finalPayload.clickbaitScore,
+          clickbaitReasoning: finalPayload.clickbaitReasoning,
+          sourceTrustScore: finalPayload.sourceTrustScore,
+          domainAnalysis: finalPayload.domainAnalysis,
+          linkQuality: finalPayload.linkQuality,
+          author: finalPayload.author,
+          publishDate: finalPayload.publishDate,
           biasDetection: finalPayload.biasDetection,
           emotionalTone: finalPayload.emotionalTone,
+          grammarScore: finalPayload.grammarScore,
+          grammarFeedback: finalPayload.grammarFeedback,
+          biasLeaning: finalPayload.biasLeaning,
+          biasReasoning: finalPayload.biasReasoning,
+          newsSummary: finalPayload.newsSummary,
           extractedClaims: finalPayload.extractedClaims,
+          flashcards: finalPayload.flashcards,
+          quiz: finalPayload.quiz,
         },
       });
       recordId = historyRecord.id;

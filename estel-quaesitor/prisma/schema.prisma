@@ -70,6 +70,23 @@ model AnalysisHistory {
   credibilityScore Int
   biasDetection    String
   emotionalTone    String
+  urlHash          String?  @unique @map("url_hash")
+  feedbacks        Feedback[]
+  
+  // New Fields
+  grammarScore     Int?
+  grammarFeedback  String?  @db.Text
+  biasLeaning      String?  // Left, Center, Right
+  biasReasoning    String?  @db.Text
+  newsSummary      String?  @db.Text
+  clickbaitScore   Int?
+  clickbaitReasoning String? @db.Text
+  sourceTrustScore   Int?
+  domainAnalysis     String? @db.Text
+  linkQuality        String? @db.Text
+  author             String?
+  publishDate        String?
+
   extractedClaims  Json     
   flashcards       Json?
   quiz             Json?
@@ -79,4 +96,18 @@ model AnalysisHistory {
   user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@map("analysis_histories")
+}
+
+model Feedback {
+  id           String   @id @default(cuid())
+  analysisId   String   @map("analysis_id")
+  isCorrect    Boolean  @map("is_correct")
+  userComment  String?  @map("user_comment") @db.Text
+  flaggedField String?  @map("flagged_field") // e.g., "bias", "credibility", "fact-check"
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // Relationship back to the specific analysis
+  analysis     AnalysisHistory @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@map("feedbacks")
 }

@@ -10,6 +10,7 @@ const navItems = [
   { href: "/", label: "Dashboard" },
   { href: "/analyze", label: "Analyze" },
   { href: "/history", label: "History" },
+  { href: "/about", label: "About" },
 ];
 
 function navLinkClass(isActive: boolean): string {

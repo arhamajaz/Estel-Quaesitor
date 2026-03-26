@@ -8,12 +8,13 @@ export const analysisApi = {
   /**
    * Submits text to the real Next.js API route for AI Analysis
    */
-  async analyzeText(text: string) {
+  async analyzeText(text: string, signal?: AbortSignal) {
     try {
-      const response = await axios.post(`${API_BASE_URL}/analyze`, { text });
+      const response = await axios.post(`${API_BASE_URL}/analyze`, { text }, { signal });
       return response.data;
     } catch (error: unknown) {
       if (axios.isAxiosError(error)) {
+        if (error.name === "CanceledError") return null; // Silently skip if aborted
         throw new Error(
           error.response?.data?.error || 
           error.response?.data?.message || 
