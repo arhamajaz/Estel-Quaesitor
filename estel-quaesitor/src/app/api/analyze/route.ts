@@ -146,6 +146,8 @@ export async function POST(req: NextRequest) {
         "grammarFeedback": "short sentence about quality",
         "biasLeaning": "Left" | "Center" | "Right",
         "biasReasoning": "1-2 sentences explaining the political leaning",
+        "biasDetection": "A short summary of the overall bias and tone (e.g., 'Balanced but skeptical')",
+        "emotionalTone": "A short summary of the emotional state (e.g., 'Calm', 'Sensationalist', 'Aggressive')",
         "newsSummary": "A concise 50-100 word summary of the news content",
         "flashcards": [
           { "question": "string", "answer": "string" }
@@ -285,8 +287,8 @@ export async function POST(req: NextRequest) {
       sourceTrustScore: llmResult.sourceTrustScore,
       domainAnalysis: finalDomainAnalysis,
       linkQuality: llmResult.linkQuality,
-      biasDetection: llmResult.biasDetection,
-      emotionalTone: llmResult.emotionalTone,
+      biasDetection: llmResult.biasDetection || "Neutral",
+      emotionalTone: llmResult.emotionalTone || "Calm",
       grammarScore: llmResult.grammarScore,
       grammarFeedback: llmResult.grammarFeedback,
       biasLeaning: llmResult.biasLeaning,
