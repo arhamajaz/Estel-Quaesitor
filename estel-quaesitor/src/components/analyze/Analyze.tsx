@@ -14,6 +14,7 @@ import { ClickbaitMeter } from "@/components/analysis/ClickbaitMeter";
 import { SourceTrustCard } from "@/components/analysis/SourceTrustCard";
 import { DomainReputationBadge } from "@/components/analysis/DomainReputationBadge";
 import { LinkQualityCard } from "@/components/analysis/LinkQualityCard";
+import { TrendingFeed } from "@/components/home/TrendingFeed";
 
 export function Analyze() {
   const { status } = useSession();
@@ -64,6 +65,16 @@ export function Analyze() {
     }
   };
 
+  const handleSelectTrending = (url: string) => {
+    setContent(url);
+    // Smooth scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Small delay to ensure state update is reflected visually before potential auto-trigger (optional)
+    setTimeout(() => {
+      // We don't auto-trigger to give user a chance to see the URL is in the box
+    }, 100);
+  };
+
   return (
     <section className="mx-auto w-full max-w-7xl px-4 py-8 md:px-8 md:py-12">
       <div className="mb-8 space-y-3">
@@ -109,6 +120,11 @@ export function Analyze() {
           )}
         </CardContent>
       </Card>
+
+      {/* NEW: Trending News Feed - Shown when not loading and no result yet */}
+      {!isLoading && !result && (
+        <TrendingFeed onSelectArticle={handleSelectTrending} />
+      )}
 
       {isLoading && (
         <div className="h-44 w-full animate-pulse rounded-xl bg-zinc-900" />
