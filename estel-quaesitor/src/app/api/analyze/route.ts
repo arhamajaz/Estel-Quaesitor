@@ -115,6 +115,37 @@ export async function POST(req: NextRequest) {
       text = text.substring(0, MAX_TEXT_LENGTH);
     }
 
+    // --- RAG PASS 1: EXTRACTION ---
+    let historicalContext: string | null = null;
+    try {
+      const extractionPrompt = `
+        Analyze the following text and extract the primary speaker/subject (the person or organization making the claims) 
+        and exactly 2-3 specific keywords or subjects for fact-checking.
+        Return STRICT JSON format: { "speaker": "Full Name or null", "keywords": ["keyword1", "keyword2"] }
+        
+        Text: "${text.substring(0, 3000)}"
+      `;
+
+      const extractionResp = await ai.models.generateContent({
+        model: "gemini-1.5-flash", 
+        contents: extractionPrompt,
+        config: { responseMimeType: "application/json" },
+      });
+
+      const extractedPayload = JSON.parse(extractionResp.text || "{}");
+      
+      // --- RAG PASS 2: RETRIEVAL ---
+      if (extractedPayload.keywords && extractedPayload.keywords.length > 0) {
+        const { findRelevantFactChecks } = await import("@/lib/factChecker");
+        historicalContext = await findRelevantFactChecks(
+          extractedPayload.speaker,
+          extractedPayload.keywords
+        );
+      }
+    } catch (err) {
+      console.warn("RAG Extraction/Retrieval failed, proceeding with pure AI analysis.", err);
+    }
+
     // --- BUILD SOURCE CONTEXT for the LLM ---
     let sourceContext = "";
     if (targetUrl) {
@@ -131,12 +162,23 @@ export async function POST(req: NextRequest) {
       sourceContext = `\n\n--- SOURCE METADATA ---\n${parts.join("\n")}\n--- END SOURCE METADATA ---\n`;
     }
 
-    // --- GEMINI PROMPT (with source analysis) ---
+    // --- GEMINI PROMPT (with source analysis and historical RAG context) ---
     const prompt = `
       Act as an expert journalist and fact-checker. Analyze the following text and its source metadata (if provided).
+      
+      ${historicalContext ? `
+      IMPORTANT: DATABASE CROSS-REFERENCE
+      The following historical fact-check data from PolitiFact is relevant to this article:
+      ${historicalContext}
+      
+      CRITICAL INSTRUCTION: If the article repeats claims previously rated as 'false' or 'pants-fire' in the database, 
+      you MUST severely penalize the credibilityScore (below 40) and flag it in the biasReasoning.
+      ` : ""}
+
       Return EXACTLY this JSON format:
       {
         "credibilityScore": number from 0-100,
+
         "clickbaitScore": number from 0-100,
         "clickbaitReasoning": "1-2 sentence explanation of sensationalism or withholding tactics",
         "sourceTrustScore": number from 0-100 (based on domain age, safety status, author presence, and link quality; use 50 if no source metadata is available),

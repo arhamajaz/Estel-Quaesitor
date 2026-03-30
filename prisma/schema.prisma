@@ -4,10 +4,75 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  password      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  analyses      AnalysisHistory[]
+
+  @@map("users")
+}
+
+model AnalysisHistory {
+  id               String   @id @default(cuid())
+  userId           String?  @map("user_id")
+  user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  // Article Metadata
+  url              String?  @db.Text
+  articleTitle     String?  @db.Text
+  author           String?  @db.VarChar(255)
+  authorTransparency String? @db.Text
+  textAnalyzed     String   @db.Text
+  externalLinks    Json?
+
+  // 9 Pillars
+  credibilityScore Int
+  clickbaitScore   Int?
+  clickbaitReasoning String? @db.Text
+  sourceTrustScore   Int?
+  domainAnalysis     String? @db.Text
+  biasLeaning      String?  @db.VarChar(32)
+  biasReasoning    String?  @db.Text
+  biasDetection    String?  @db.Text
+  emotionalTone    String?  @db.VarChar(64)
+  writingQualityScore Int?
+  writingQualityAnalysis String? @db.Text
+  grammarScore     Int?
+  grammarFeedback  String? @db.Text
+  referenceQuality String? @db.Text
+
+  // Extraction & Learning
+  extractedClaims  Json?
+  newsSummary      String? @db.Text
+  flashcards       Json?
+  quiz             Json?
+
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@map("analysis_histories")
+}
+
+model FactCheckClaim {
+  id        String   @id @default(cuid())
+  liarId    String   @unique @map("liar_id")
+  label     String   @db.VarChar(32)
+  statement String   @db.Text
+  speaker   String?  @db.VarChar(255)
+  context   String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([speaker], map: "idx_fc_speaker")
+  @@index([statement], map: "idx_fc_statement")
+  @@map("fact_check_claims")
 }

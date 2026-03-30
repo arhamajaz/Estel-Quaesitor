@@ -46,7 +46,8 @@ export function Analyze() {
     setIsLoading(true);
 
     try {
-      const response = await analysisApi.analyzeText(content.trim(), controller.signal);
+      const payload = content.trim().startsWith("http") ? { url: content.trim() } : { text: content.trim() };
+      const response = await analysisApi.analyze(payload, controller.signal);
       if (response) {
         setResult(response.data);
       }
@@ -79,7 +80,7 @@ export function Analyze() {
     <section className="mx-auto w-full max-w-7xl px-4 py-8 md:px-8 md:py-12">
       <div className="mb-8 space-y-3">
         <h1 className="text-3xl font-semibold tracking-tight text-zinc-100 md:text-4xl">
-          Analyze News Credibility
+          Trending News
         </h1>
         <p className="max-w-3xl text-zinc-400">
           Paste an article text to generate an AI credibility score, tone analysis, and external Fact Check verdicts.

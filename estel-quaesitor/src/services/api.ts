@@ -6,13 +6,15 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
 
 export const analysisApi = {
   /**
-   * Submits text to the real Next.js API route for AI Analysis
+   * Submits text or URL to the real Next.js API route for AI Analysis
    */
-  async analyzeText(text: string, signal?: AbortSignal) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async analyze(payload: { text?: string; url?: string }, signal?: AbortSignal) {
     try {
-      const response = await axios.post(`${API_BASE_URL}/analyze`, { text }, { signal });
+      const response = await axios.post(`${API_BASE_URL}/analyze`, payload, { signal });
       return response.data;
     } catch (error: unknown) {
+
       if (axios.isAxiosError(error)) {
         if (error.name === "CanceledError") return null; // Silently skip if aborted
         throw new Error(

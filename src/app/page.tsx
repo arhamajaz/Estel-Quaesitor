@@ -15,6 +15,7 @@ export default function HomePage() {
   const { user } = useAuth();
   const [mode, setMode] = useState<"url" | "text">("url");
   const [content, setContent] = useState("");
+  const [title, setTitle] = useState("");
 
   const startAnalysis = () => {
     if (!content.trim()) {
@@ -25,6 +26,7 @@ export default function HomePage() {
       JSON.stringify({
         type: mode,
         content: content.trim(),
+        title: title.trim(),
       })
     );
     router.push("/analyze");
@@ -59,47 +61,62 @@ export default function HomePage() {
               onClick={() => setMode("url")}
               className={`rounded-md px-4 py-2 text-sm font-medium transition ${
                 mode === "url"
-                  ? "bg-emerald-500/20 text-emerald-300"
+                  ? "bg-emerald-500/20 text-emerald-300 shadow-sm"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
-              URL
+              Paste URL
             </button>
             <button
               type="button"
               onClick={() => setMode("text")}
               className={`rounded-md px-4 py-2 text-sm font-medium transition ${
                 mode === "text"
-                  ? "bg-cyan-500/20 text-cyan-300"
+                  ? "bg-cyan-500/20 text-cyan-300 shadow-sm"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
-              Text
+              Paste Article Text
             </button>
           </div>
 
-          {mode === "url" ? (
-            <Input
-              value={content}
-              onChange={(event) => setContent(event.target.value)}
-              placeholder="Paste article URL..."
-              className="h-12 border-zinc-700 bg-zinc-900 text-zinc-100 placeholder:text-zinc-500"
-            />
-          ) : (
-            <textarea
-              value={content}
-              onChange={(event) => setContent(event.target.value)}
-              placeholder="Paste article text..."
-              className="min-h-40 w-full rounded-md border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none ring-0 transition focus:border-emerald-500"
-            />
-          )}
+          <div className="space-y-4">
+            {mode === "text" && (
+              <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+                <Input
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder="Article Title (Optional but recommended)..."
+                  className="h-11 border-zinc-700 bg-zinc-900 text-zinc-100 placeholder:text-zinc-500"
+                />
+              </div>
+            )}
+
+            {mode === "url" ? (
+              <Input
+                value={content}
+                onChange={(event) => setContent(event.target.value)}
+                placeholder="Paste news URL here (e.g., https://...)"
+                className="h-12 border-zinc-700 bg-zinc-900 text-zinc-100 placeholder:text-zinc-500 transition-all focus:border-emerald-500/50"
+              />
+            ) : (
+              <textarea
+                value={content}
+                onChange={(event) => setContent(event.target.value)}
+                placeholder="Paste the full content of the article here. Manual entry bypasses scraper blocks."
+                className="min-h-48 w-full rounded-md border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none ring-0 transition-all focus:border-cyan-500/50"
+              />
+            )}
+          </div>
 
           <Button
             onClick={startAnalysis}
             disabled={!content.trim()}
-            className="h-11 w-full bg-emerald-500 font-semibold text-black hover:bg-emerald-400 sm:w-auto"
+            className={`h-11 w-full font-semibold text-black transition-all hover:scale-[1.01] active:scale-[0.99] sm:w-auto ${
+              mode === "url" ? "bg-emerald-500 hover:bg-emerald-400" : "bg-cyan-500 hover:bg-cyan-400"
+            }`}
           >
-            Start Analysis
+            Start Verification
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </CardContent>

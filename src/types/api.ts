@@ -37,6 +37,7 @@ export interface LoginPayload {
 export interface AnalyzePayload {
   type: AnalyzeInputType;
   content: string;
+  title?: string;
 }
 
 export interface XaiFlaggedSentence {

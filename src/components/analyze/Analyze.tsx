@@ -96,6 +96,7 @@ export function Analyze() {
   const { isAuthenticated } = useAuth();
   const [mode, setMode] = useState<AnalyzeInputType>("url");
   const [content, setContent] = useState("");
+  const [title, setTitle] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalyzeApiResponse | null>(null);
@@ -108,12 +109,15 @@ export function Analyze() {
       return;
     }
     try {
-      const parsed = JSON.parse(raw) as { type?: AnalyzeInputType; content?: string };
+      const parsed = JSON.parse(raw) as { type?: AnalyzeInputType; content?: string; title?: string };
       if (parsed.type === "url" || parsed.type === "text") {
         setMode(parsed.type);
       }
       if (typeof parsed.content === "string") {
         setContent(parsed.content);
+      }
+      if (typeof parsed.title === "string") {
+        setTitle(parsed.title);
       }
     } catch {
       // no-op
@@ -141,6 +145,7 @@ export function Analyze() {
       const payload = {
         type: mode,
         content: content.trim(),
+        title: title.trim() || undefined,
       };
       setSubmittedType(payload.type);
       setSubmittedContent(payload.content);
@@ -174,45 +179,60 @@ export function Analyze() {
               onClick={() => setMode("url")}
               className={`rounded-md px-4 py-2 text-sm font-medium transition ${
                 mode === "url"
-                  ? "bg-emerald-500/20 text-emerald-300"
+                  ? "bg-emerald-500/20 text-emerald-300 shadow-sm"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
-              URL
+              Paste URL
             </button>
             <button
               type="button"
               onClick={() => setMode("text")}
               className={`rounded-md px-4 py-2 text-sm font-medium transition ${
                 mode === "text"
-                  ? "bg-cyan-500/20 text-cyan-300"
+                  ? "bg-cyan-500/20 text-cyan-300 shadow-sm"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
-              Text
+              Paste Article Text
             </button>
           </div>
 
-          {mode === "url" ? (
-            <Input
-              value={content}
-              onChange={(event) => setContent(event.target.value)}
-              placeholder="https://example.com/article"
-              className="h-12 border-zinc-700 bg-zinc-900 text-zinc-100 placeholder:text-zinc-500"
-            />
-          ) : (
-            <textarea
-              value={content}
-              onChange={(event) => setContent(event.target.value)}
-              placeholder="Paste article text (minimum 30 characters)"
-              className="min-h-40 w-full rounded-md border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none ring-0 transition focus:border-emerald-500"
-            />
-          )}
+          <div className="space-y-4">
+            {mode === "text" && (
+              <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+                <Input
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder="Article Title (Optional but recommended)..."
+                  className="h-11 border-zinc-700 bg-zinc-900 text-zinc-100 placeholder:text-zinc-500"
+                />
+              </div>
+            )}
+
+            {mode === "url" ? (
+              <Input
+                value={content}
+                onChange={(event) => setContent(event.target.value)}
+                placeholder="https://example.com/article"
+                className="h-12 border-zinc-700 bg-zinc-900 text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500/50"
+              />
+            ) : (
+              <textarea
+                value={content}
+                onChange={(event) => setContent(event.target.value)}
+                placeholder="Paste article text (minimum 30 characters)"
+                className="min-h-48 w-full rounded-md border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none ring-0 transition focus:border-cyan-500/50"
+              />
+            )}
+          </div>
 
           <Button
             onClick={submitAnalysis}
             disabled={!canSubmit || isLoading}
-            className="h-11 w-full bg-emerald-500 font-semibold text-black hover:bg-emerald-400 sm:w-auto"
+            className={`h-11 w-full font-semibold text-black transition-all hover:scale-[1.01] active:scale-[0.99] sm:w-auto ${
+              mode === "url" ? "bg-emerald-500 hover:bg-emerald-400" : "bg-cyan-500 hover:bg-cyan-400"
+            }`}
           >
             {isLoading ? (
               <>
@@ -222,13 +242,13 @@ export function Analyze() {
             ) : (
               <>
                 <Search className="mr-2 h-4 w-4" />
-                Analyze Content
+                {mode === "url" ? "Analyze URL" : "Verify Content"}
               </>
             )}
           </Button>
 
           {error && (
-            <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+            <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300 animate-in shake duration-300">
               {error}
             </p>
           )}

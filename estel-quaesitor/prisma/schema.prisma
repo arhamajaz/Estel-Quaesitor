@@ -111,3 +111,16 @@ model Feedback {
 
   @@map("feedbacks")
 }
+
+model FactCheckClaim {
+  id        String   @id @default(uuid())
+  liarId    String   @map("liar_id")
+  label     String
+  statement String   @db.Text
+  speaker   String?
+  context   String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("fact_check_claims")
+}
+

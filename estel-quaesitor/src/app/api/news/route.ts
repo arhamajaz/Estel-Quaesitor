@@ -11,11 +11,17 @@ const CACHE_TTL = 900; // 15 minutes in seconds
  */
 export async function GET() {
   try {
-    // 1. Check Cache
-    const cachedData = await kv.get(CACHE_KEY);
-    if (cachedData) {
-      console.log("NEWS CACHE HIT");
-      return NextResponse.json({ success: true, articles: cachedData, cached: true });
+    // 1. Check Cache (only if KV is configured)
+    const isKvConfigured = process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN;
+    
+    if (isKvConfigured) {
+      const cachedData = await kv.get(CACHE_KEY);
+      if (cachedData) {
+        console.log("NEWS CACHE HIT");
+        return NextResponse.json({ success: true, articles: cachedData, cached: true });
+      }
+    } else {
+      console.warn("KV_REST_API_URL or KV_REST_API_TOKEN not set. Skipping cache.");
     }
 
     if (!NEWS_API_KEY) {
@@ -29,7 +35,7 @@ export async function GET() {
     // Using 'general' and 'en' for a broad, credible start
     const response = await fetch(
       `https://newsapi.org/v2/top-headlines?language=en&pageSize=10&apiKey=${NEWS_API_KEY}`,
-      { next: { revalidate: 0 } } // Handled by manual KV cache
+      { next: { revalidate: 0 } } // Handled by manual KV cache or skip
     );
 
     if (!response.ok) {
@@ -50,9 +56,13 @@ export async function GET() {
       urlToImage: art.urlToImage,
     }));
 
-    // 4. Save to Cache
-    await kv.set(CACHE_KEY, normalizedArticles, { ex: CACHE_TTL });
-    console.log("NEWS CACHE MISS: Data fetched and cached.");
+    // 4. Save to Cache (only if KV is configured)
+    if (isKvConfigured) {
+      await kv.set(CACHE_KEY, normalizedArticles, { ex: CACHE_TTL });
+      console.log("NEWS CACHE MISS: Data fetched and cached.");
+    } else {
+      console.log("NEWS FETCHED: Cache skipped (KV not configured).");
+    }
 
     return NextResponse.json({ 
       success: true, 
