@@ -51,7 +51,6 @@ export async function POST(req: NextRequest) {
         });
 
         if (cachedAnalysis) {
-          console.log("CACHE HIT: Returning existing analysis for", targetUrl);
           return NextResponse.json({ 
             success: true, 
             data: {
@@ -267,10 +266,8 @@ export async function POST(req: NextRequest) {
     // --- FACT CHECK CONCURRENCY ---
     const factCheckPromises = llmResult.extractedClaims.map(async (claimObj: { claim: string; searchQuery: string }) => {
       try {
-        console.log("Original Claim:", claimObj.claim);
         // Payload Optimization: Max 500 chars for the search query
         const optimizedQuery = claimObj.searchQuery.substring(0, 500);
-        console.log("Searching Google For:", optimizedQuery);
 
         const factCheckApiUrl = `https://factchecktools.googleapis.com/v1alpha1/claims:search`;
         const data = await fetchWithRetry(factCheckApiUrl, { 

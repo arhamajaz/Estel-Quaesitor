@@ -17,7 +17,6 @@ export async function GET() {
     if (isKvConfigured) {
       const cachedData = await kv.get(CACHE_KEY);
       if (cachedData) {
-        console.log("NEWS CACHE HIT");
         return NextResponse.json({ success: true, articles: cachedData, cached: true });
       }
     } else {
@@ -59,9 +58,6 @@ export async function GET() {
     // 4. Save to Cache (only if KV is configured)
     if (isKvConfigured) {
       await kv.set(CACHE_KEY, normalizedArticles, { ex: CACHE_TTL });
-      console.log("NEWS CACHE MISS: Data fetched and cached.");
-    } else {
-      console.log("NEWS FETCHED: Cache skipped (KV not configured).");
     }
 
     return NextResponse.json({ 
